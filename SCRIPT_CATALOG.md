@@ -4,7 +4,7 @@
 
 **Synthesizer V Studio Pro 1.11.0b1 / Synthesizer V Engine 2.8.1**
 
-This document is the working map of the repository: what each family is for, what is destructive, and what should be built next.
+This document maps the repository by workflow rather than by implementation history.
 
 ---
 
@@ -14,22 +14,22 @@ This document is the working map of the repository: what each family is for, wha
 eli_lab
 │
 ├── Basic
-│   └── small repeatable editing operations
+│   └── repeatable editing operations
 │
 ├── Music Creation
 │   └── note generation / variation / workflow helpers
 │
 ├── Pitch Baker
-│   └── modern SynthV pitch → sparse / damaged / stylized pitch
+│   └── SynthV pitch → sparse / damaged / stylized pitch
 │
 ├── VOCALOID Tuning Lab
 │   └── flat notes → deliberate old-school VOCALOID grammar
 │
 └── VOCALOID Utilities
-    └── reset / bake / scale / offset / Japanese helpers
+    └── bake / reset / scale / offset / Japanese helpers
 ```
 
-The menu family is defined by each script's `category` field. The physical `vocaloid_emulation` directory is retained for compatibility with the existing script setup; its visible menu family is **eli_lab - VOCALOID Tuning Lab**.
+The visible menu family is defined by each script's `category`. The physical `vocaloid_emulation` directory is retained for compatibility with the existing setup.
 
 ---
 
@@ -37,25 +37,11 @@ The menu family is defined by each script's `category` field. The physical `voca
 
 ## Contour Engine
 
-Generates a complete artificial contour for selected notes.
-
-- phrase-aware attacks
-- repeated-note instability
-- large-interval gestures
-- scoop / fall / rise / crack / overshoot vocabulary
-- deterministic seed
-- optional replacement of selected Pitch Deviation
-
-### Future
-
-- explicit phrase-boundary mode
-- direction-aware gesture library
-- intensity envelope across a phrase
-- one-gesture-per-phrase mode
+Complete artificial pitch contours with phrase-aware attacks, repeated-note instability and interval gestures.
 
 ## Gesture Engine
 
-Applies one recognizable gesture to each selected note.
+Recognizable one-note gestures:
 
 - Scoop Up / Down
 - Overshoot Up / Down
@@ -63,134 +49,83 @@ Applies one recognizable gesture to each selected note.
 - Crack
 - Kink
 
-Supports deterministic seed, replacement mode and sparse/normal/dense point density.
-
-### Future
-
-- gesture selection based on melodic interval
-- gesture selection based on lyric class
-- attack-only and phrase-ending-only modes
+Supports deterministic seed, replacement mode and density.
 
 ## Vibrato Engine
 
-Adds vibrato selectively instead of vibrating every note.
-
-```text
-note
- ↓
-eligibility gate
- ↓
-phrase / duration / interval analysis
- ↓
-probability
- ↓
-vibrato shape
-```
-
-Protects particles, weak morae, short notes and large melodic jumps.
-
-Supports Smooth, Asymmetric, Broken and Mechanical shapes, Long Notes Only, deterministic seed and replacement mode.
-
-### Important fix
-
-The old Long Notes Only mode had zero probability because its coverage multiplier was `0`. It is now a real long-note-only mode.
-
-### Future
-
-A separate **Vibrato Gate** utility should remove vibrato-like regions without destroying large accents and attacks.
+Selective vibrato rather than universal vibrato. Long notes, phrase position, intervals and weak morae affect eligibility.
 
 ## Decimation Engine
 
-Converts dense Pitch Deviation into sparse editable geometry.
-
-```text
-sample pitchDelta
-      ↓
-RDP simplification
-      ↓
-reinsert note boundaries
-      ↓
-reinsert strong extrema
-      ↓
-optional angular / VOCALOID instability
-      ↓
-write sparse curve
-```
-
-### Important fix
-
-The previous implementation could erase automation belonging to unselected notes between the first and last selected note. It now splits the selection into contiguous runs per NoteGroup and processes only those runs.
-
-### Future
-
-- preserve-vibrato mode
-- preserve-attacks-only mode
-- VOCALOID point-rhythm mode
-- point-count diagnostics
+Turns dense Pitch Deviation into sparse editable geometry while preserving selected-note boundaries and important extrema.
 
 ---
 
 # 3. VOCALOID Tuning Lab
 
-The central experimental family. It is not an attempt to reconstruct proprietary historical source code; it is a behavioral model inspired by early VOCALOID tuning.
+The Lab is a behavioral model inspired by early VOCALOID tuning. It intentionally favors **controlled artificiality** rather than modern naturalness.
 
-## Master: VOCALOID Tuning Lab
+## Shared concepts
 
-Models:
+Every Lab engine uses the same direct, live analysis rules:
+
+- Japanese mora class
+- duration
+- previous / next melodic interval
+- repeated pitch
+- phrase start / end
+- melodic jump
+- accent importance
+- vibrato eligibility
+- transition eligibility
+
+There is **no runtime analysis cache** and no prerequisite analyzer pass.
+
+## Diagnostic tools
+
+### VOCALOID Mora Classifier
+
+Displays the Lab's Japanese lyric classification without changing the project.
+
+### VOCALOID Phrase Analyzer
+
+Displays phrase, duration and interval analysis without changing the project.
+
+### VOCALOID Lab Diagnostic
+
+Technical QA tool reporting host/version, selected notes, note groups, Pitch Deviation point counts and duplicate timestamps. It does not modify the project.
+
+## Main engines
+
+### VOCALOID Tuning Lab
+
+Master model selector:
 
 - Classic
 - V1
 - V2
 - 2008 Emotional
-- **2008 Extreme**
+- 2008 Extreme
 
-The vocabulary is intentionally artificial:
+### VOCALOID Accent Engine
 
-- conspicuous attacks
-- angular overshoots
-- phrase-final falls
-- selective mathematical vibrato
-- repeated-note instability
-- accent asymmetry
-- grammatical-particle suppression
+Selective intra-note accents.
 
-### 2008 Extreme
+Controls:
 
-The reference laboratory mode. It should sound like a deliberately hand-tuned late-2000s vocal, not like a modern singer with a vintage filter.
+- Light / Classic / Hard / Extreme
+- Sparse / Selective / Dense / Almost every
+- Rise-Fall / Snap / Overshoot / Broken / Fall-Then-Hit
+- particle policy
+- long-note policy
+- deterministic seed
+- replace / merge behavior
 
-### Safety fix
+The important change is **selection intelligence**: it no longer puts a visually similar accent on every selected note.
 
-Clearing existing Pitch Deviation now operates on each selected note range instead of deleting the entire range between the first and last selected notes.
+### VOCALOID Inter-Note Accent
 
-## VOCALOID Accent Engine
-
-Adds accents without vibrato.
-
-Factors:
-
-- duration
-- melodic movement
-- repeated pitch
-- phrase beginning / ending
-- particles
-- weak morae
-- long-note weighting
-
-Shapes:
-
-- Rise-Fall
-- Snap
-- Overshoot
-- Broken
-- Fall-Then-Hit
-
-Supports particle policy, long-note policy, deterministic seed and replacement mode.
-
-## VOCALOID Inter-Note Accent
-
-Creates expression **between** notes rather than decorating every note interior.
-
-Styles:
+Selective transition gestures around neighboring-note boundaries:
 
 - Scoop Into Next
 - Dip Between
@@ -198,198 +133,143 @@ Styles:
 - Double Accent
 - Broken
 
-Only selected adjacent notes in the same NoteGroup are paired.
+Includes density, timing, interval weighting, particle policy, seed and optional replacement.
 
-## VOCALOID 2008 Extreme
+### VOCALOID 2008 Extreme
 
-Standalone version of the extreme preset for quick repeatable access without opening the master model selector.
+Reference extreme preset:
 
-Features:
-
-- Strong / Extreme / Maximum intensity
-- Sparse / Classic / Aggressive / Mechanical vibrato
+- strong attacks
+- selective accent probability
+- phrase-final falls
+- long-note mathematical vibrato
+- mechanical vibrato option
+- repeated-note instability
+- particle suppression
 - deterministic seed
-- selected-range clearing
-- group-local neighbor analysis
 
-This is intended to be the first script to test when the goal is the screenshot aesthetic you have been developing.
+**Extreme means larger events, not an event on every note.**
 
----
+### VOCALOID 2008 Full Stack
 
-# 4. VOCALOID Utilities
-
-## Bake SynthV Pitch
-
-Studio 1.x workflow:
+Integrated test preset that merges all three layers in one operation:
 
 ```text
-Sing / Rap Auto pitch
+CLEAR SELECTED RANGES
         ↓
-setPitchAutoMode(false)
+2008 Extreme base
         ↓
-SynthV moves generated pitch into Pitch Deviation
+Accent layer
         ↓
-Manual frozen curve
+Inter-note layer
+        ↓
+final Pitch Deviation
 ```
 
-This deliberately avoids Studio 2-only computed-pitch and Pitch Control APIs.
+This is the recommended way to evaluate whether the three engines complement each other.
 
-## Pitch Reset Utility
-
-Modes:
-
-- Pitch Deviation only
-- Pitch Deviation + Auto Mode
-- Auto Mode only
-
-Reset is note-range based, so non-contiguous selections do not destroy the automation between selected notes.
-
-## Japanese Mora Utility
-
-Understands small-kana combinations and special morae such as:
+Suggested starting test:
 
 ```text
-きゃ きゅ きょ
-しゃ しゅ しょ
-ちゃ ちゅ ちょ
-にゃ にゅ にょ
-ひゃ ひゅ ひょ
-みゃ みゅ みょ
-りゃ りゅ りょ
-
-ん
-っ
-ー
+2008 intensity: Extreme
+overall density: Selective
+vibrato: Aggressive
+inter-note: Normal
+accent: Normal
+seed: 2008
 ```
-
-It can analyze selected lyrics or split selected notes into morae with equal, weighted or front-loaded timing.
-
-### Fix
-
-Splitting now uses each selected note's actual parent NoteGroup instead of assuming that every selected note belongs to the current editor group.
-
-### Future
-
-Expose the mora classification as a shared conceptual layer for Accent Engine and the master Tuning Lab.
-
-## Scale Pitch Deviation
-
-Multiplies existing Pitch Deviation without changing note pitch.
-
-Useful values:
-
-```text
-50%   tame
-100%  unchanged
-150%  push
-200%  exaggerated
-300%  destructive laboratory
-```
-
-The utility explicitly samples the range endpoints so interpolated curve sections are also transformed.
-
-## Offset Pitch Deviation
-
-Adds/subtracts a constant number of cents. It also protects interpolated values at the range boundaries.
 
 ---
 
-# 5. Music Creation / workflow cleanup
+# 4. New VOCALOID expression utilities
 
-## Note Duplicator
+## VOCALOID Vibrato Gate
 
-Now operates in the selected note's actual NoteGroup instead of assuming the current editor group.
+Attempts to remove alternating high-frequency vibrato-like points while preserving strong attacks, falls and other large events.
 
-Future: duplicate before/after, stack/arpeggiate mode, avoid-overlap mode, optional pitch-data copying.
+This is intentionally conservative and should be treated as an experimental destructive utility.
 
-## Randomize Note Lengths
+## VOCALOID Phrase Ending Engine
 
-Now respects the actual next note in each NoteGroup and avoids the old minimum-duration overlap mistake.
+Dedicated phrase-final falls:
 
-Future: deterministic seed, short/long bias, preserve legato and phrase-final notes.
+- Simple Fall
+- Late Drop
+- Drop-Hold-Fall
+- Broken Ending
 
-## Randomize Pitch in Key
-
-Current major-scale randomizer.
-
-Future: minor modes, Japanese pentatonic scales, chromatic probability, stay-near-original weighting and deterministic seed.
-
-## Split Note into N Pieces
-
-Now uses the source note's actual parent group, preserves exact total duration and uses clones where available.
-
-## Make Selected Notes Legato
-
-Closes selected-note gaps without moving note onsets.
-
-## Quantize Selected Note Lengths
-
-Quantizes duration while protecting the next note onset.
+Only phrase-ending notes are affected; ordinary interior notes are ignored.
 
 ---
 
-# 6. Next utilities worth building
+# 5. VOCALOID Utilities
 
-### `VOCALOID Vibrato Gate`
+Current workflow utilities include:
 
-Remove vibrato-like oscillation while leaving large accents and attacks alone.
+- Bake SynthV Pitch
+- Pitch Reset Utility
+- Japanese Mora Utility
+- Scale Pitch Deviation
+- Offset Pitch Deviation
 
-### `VOCALOID Phrase Boundary Accent`
+The bake/reset tools are deliberately compatible with the Studio 1.x workflow.
 
-Accent only first/last/long-final/large-entry notes.
+---
 
-### `Japanese Mora Accent Map`
+# 6. Recommended workflows
 
-Classify:
+## Flat notes → old-school tuning
 
 ```text
-CONTENT
-PARTICLE
-WEAK
-LONG VOWEL
-NASAL
-GEMINATE
+Pitch Reset Utility
+        ↓
+VOCALOID 2008 Extreme
+        ↓
+VOCALOID Accent Engine
+        ↓
+VOCALOID Inter-Note Accent
 ```
 
-### `Pitch Deviation Copy / Paste`
-
-Move a successful curve from one phrase to another.
-
-### `Pitch Deviation Normalize`
-
-Normalize selected curves to a chosen peak range without changing their shape.
-
----
-
-# 7. Quality rules for future scripts
-
-1. Operate only on the intended selection.
-2. Never erase unselected notes between selected notes.
-3. Use NoteGroup-local neighbors.
-4. Avoid accidental destructive stacking on repeated runs.
-5. Expose a Replace option when appropriate.
-6. Give randomized tools a seed.
-7. Stay compatible with Studio 1.11.0b1.
-8. Match the visible menu category to the architecture.
-9. Use a user-facing name rather than an implementation name.
-10. Make destructive behavior obvious in the dialog.
-
----
-
-# 8. Current development priority
+Or simply:
 
 ```text
-1. VOCALOID 2008 Extreme
-2. Accent / Inter-Note Accent intelligence
-3. Japanese Mora Analyzer / shared classifier
-4. Vibrato Gate
-5. Pitch Deviation Copy/Paste
-6. Pitch Deviation Normalize
-7. Pitch Baker event-preserving presets
-8. More workflow utilities
-9. Historical preset refinement
+Pitch Reset Utility
+        ↓
+VOCALOID 2008 Full Stack
 ```
 
-The guiding principle:
+## SynthV-generated pitch → old-school geometry
 
-> **Make the algorithm smarter about where to be unnatural, not smarter about how to hide the unnaturalness.**
+```text
+Bake SynthV Pitch
+        ↓
+VOCALOID 2008 Full Stack
+        ↓
+Pitch Baker Decimation (optional)
+```
+
+## Removing unwanted modern vibrato
+
+```text
+VOCALOID Vibrato Gate
+        ↓
+VOCALOID 2008 Extreme / Full Stack
+```
+
+## Phrase endings only
+
+```text
+VOCALOID Phrase Ending Engine
+```
+
+---
+
+# 7. Future priorities
+
+1. **VOCALOID Pitch Stepper** — deliberately stepped / angular pitch geometry.
+2. **Pitch Deviation Copy / Paste / Normalize** — compare and reuse tuning gestures.
+3. **Phrase Accent Engine** — one major gesture per phrase rather than one per note.
+4. **Japanese phoneme-aware accent placement** where safe in the 1.x API.
+5. **A/B seed workflow** for rapidly generating repeatable tuning variants.
+
+The collection should evolve toward a coherent **tuning language**, not a pile of unrelated randomizers.
