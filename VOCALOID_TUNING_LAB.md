@@ -4,139 +4,89 @@ This is the design document for the VOCALOID-style tuning system in `eli_lab_sv_
 
 **Runtime target:** Synthesizer V Studio Pro 1.11.0b1 / Synthesizer V Engine 2.8.1.
 
-## Current architecture
+## Core idea
 
-The Lab is a **shared conceptual system**, but deliberately has **no runtime analysis cache**.
-
-Synthesizer V Studio 1.11 scripts are isolated JavaScript programs. The Lab therefore does not depend on `getScriptData()` / `setScriptData()` or on Studio 2.x APIs.
-
-Instead, every expressive engine uses the same analysis rules directly on the current `NoteGroup`:
+The Lab is a **behavioral tuning laboratory**, not a historical source-code reconstruction. It takes flat or baked SynthV pitch and applies a deliberately old-school expressive grammar:
 
 ```text
-                    SELECTED NOTES
-                         │
-                         ▼
-               ┌───────────────────┐
-               │ JAPANESE MORA     │
-               │ CLASSIFICATION    │
-               └─────────┬─────────┘
-                         │
-                         ▼
-               ┌───────────────────┐
-               │ PHRASE / NOTE     │
-               │ ANALYSIS RULES    │
-               └─────────┬─────────┘
-                         │
-          ┌──────────────┼──────────────┐
-          ▼              ▼              ▼
-       ACCENT         VIBRATO       TRANSITION
-       SCORE           SCORE           SCORE
-          │              │              │
-          └──────────────┼──────────────┘
-                         ▼
-                  MODEL / GESTURE
-                         │
-                         ▼
-                  PITCH DEVIATION
+flat / baked pitch
+       ↓
+ Japanese mora + phrase context
+       ↓
+ importance / accent / vibrato / transition decisions
+       ↓
+ historical-style gesture model
+       ↓
+ Pitch Deviation
 ```
 
-The **Phrase Analyzer** and **Mora Classifier** are diagnostic tools. They display the same analysis but do not write anything into the project.
+The intelligence is primarily in deciding **which notes deserve expression**. Extreme settings are intentional; uniform expression is not.
 
-## Shared analysis contract
+## Compatibility
 
-Every Lab engine should reason about the same concepts:
+All Lab scripts target **Synthesizer V Studio Pro 1.11.0b1** and use `minEditorVersion: 67840`.
+
+Do not introduce Studio 2.x-only APIs into this family. In particular, the Lab does not require Pitch Control objects, Retakes, `getDetune()`, or Studio 2.x computed-pitch workflows.
+
+There is no runtime analysis cache. Earlier cache experiments using script-data communication were removed because they were unnecessary and failed in the target workflow.
+
+## Shared conceptual layer
+
+Every Lab engine follows the same design vocabulary and calculates context directly from the real parent `NoteGroup`:
 
 ```text
 moraClass
- durationQ
 prevInterval
 nextInterval
-sameAsPrev
-sameAsNext
+same-pitch repetition
+duration
 phraseStart
 phraseEnd
+melodic jump
 importance
-accent
-vibrato
-transitionIn
-transitionOut
+accent eligibility
+vibrato eligibility
+transition eligibility
 ```
 
-The values are calculated from the note and its actual parent `NoteGroup`, so a selected note can see its real musical neighbors even when those neighbors are not selected.
+The **Mora Classifier** and **Phrase Analyzer** are diagnostic tools only. They never need to be run before another engine.
 
 ### Mora classes
 
 ```text
-content
-contracted
-particle
-weak
-special
-unknown
+content       normal lexical material
+contracted    small-kana / contracted syllable heuristic
+particle      common grammatical particles
+weak          consonant-heavy / weak-ending heuristic
+special       っ / ん / ー
+unknown       empty or unclassified
 ```
 
-This is intentionally a lightweight Japanese singing heuristic, not a full morphological parser.
+## The three expression layers
 
-## Why there is no cache
+### 1. Intra-note Accent
 
-Earlier versions attempted to use note script-data as a communication layer. That is not compatible with the user's actual Studio 1.11 scripting environment: `getScriptData()` is not callable there.
+`VOCALOID Accent Engine`
 
-The cache also isn't necessary for this project.
+Decorates selected individual notes. It is now **selective** rather than producing the same pitch gesture on every selected note.
 
-The correct approach is:
+Controls include:
 
-```text
-one shared DESIGN
-        ↓
-small pure analysis functions
-        ↓
-each engine calculates what it needs
-```
+- Light / Classic / Hard / Extreme strength
+- Sparse / Selective / Dense / Almost every density
+- Rise-Fall / Snap / Overshoot / Broken / Fall-Then-Hit
+- particle policy
+- long-note policy
+- deterministic seed
+- replace / merge behavior
 
-This keeps the scripts independent, portable and compatible with the target application.
+### 2. Inter-note Accent
 
-## Expression philosophy
+`VOCALOID Inter-Note Accent`
 
-The Lab is not trying to make SynthV more natural.
+Creates events around note boundaries instead of inside every note.
 
-It deliberately creates controlled artificiality:
-
-- hard pitch attacks
-- angular scoops
-- conspicuous overshoots
-- asymmetric falls
-- phrase-final drops
-- sparse mathematical vibrato
-- repeated-note instability
-- selective exaggeration
-- grammatical-particle suppression
-- strong contrast between ordinary and important notes
-
-**2008 Extreme** is intentionally allowed to look excessive. The important intelligence is deciding *where* the excess happens.
-
-## Engines
-
-### VOCALOID Tuning Lab
-
-The master model selector. It combines the common analysis rules with historical-style behavioral profiles:
-
-- Classic
-- V1
-- V2
-- 2008 Emotional
-- 2008 Extreme
-
-The models differ in attack strength, vibrato behavior, ending behavior and instability rather than using unrelated scoring systems.
-
-### VOCALOID Accent Engine
-
-Creates isolated pitch accents on individual notes.
-
-It uses duration, melodic movement, phrase boundaries, repeated pitches and Japanese mora class to decide how strongly a note should be decorated.
-
-### VOCALOID Inter-Note Accent
-
-Creates deliberate events around the boundary between neighboring notes:
+Styles:
 
 - Scoop Into Next
 - Dip Between
@@ -144,90 +94,167 @@ Creates deliberate events around the boundary between neighboring notes:
 - Double Accent
 - Broken
 
-It calculates the transition context directly from the neighboring notes.
+It now has its own density control, deterministic seed and optional clearing behavior. Large melodic intervals can be reduced or emphasized.
 
-### VOCALOID 2008 Extreme
+### 3. Historical model
 
-The intentionally exaggerated laboratory preset:
+`VOCALOID 2008 Extreme`
 
-- very strong attacks
-- strong note-to-note accents
-- high vibrato density on suitable long notes
+The reference extreme model. It combines:
+
+- selective hard attacks
+- phrase-final falls
+- repeated-note instability
+- long-note mathematical vibrato
 - mechanical vibrato option
-- repeated-note emphasis
-- large phrase-final falls
-- deterministic seed
+- particle suppression
+- interval-sensitive exaggeration
 
-## Menu organization
+It no longer decorates every note. **Extreme means extreme events, not extreme everywhere.**
+
+## Full-stack test
+
+`VOCALOID 2008 Full Stack` is the recommended A/B laboratory tool.
+
+It applies the three layers in one operation:
 
 ```text
-eli_lab - VOCALOID Tuning Lab
-│
-├── VOCALOID Mora Classifier
-├── VOCALOID Phrase Analyzer
-│
-├── VOCALOID Tuning Lab
-├── VOCALOID Accent Engine
-├── VOCALOID Inter-Note Accent
-│
-├── VOCALOID Classic Tuning Emulator
-├── VOCALOID V1 Tuning
-├── VOCALOID V2 Tuning
-├── VOCALOID 2008 Emotional Tuning
-└── VOCALOID 2008 Extreme
+             CLEAR ONCE
+                 ↓
+        2008 Extreme base
+                 ↓
+          Accent layer
+                 ↓
+       Inter-note layer
+                 ↓
+          final curve
 ```
 
-The obsolete **VOCALOID Analysis Cache Reset** utility has been removed.
+This matters because running independent scripts with destructive replacement enabled can erase the layer produced by the previous script. The Full Stack avoids that problem and gives us a repeatable combined test.
 
-## Recommended workflow
+Controls:
 
-### Flat notes
+- 2008 intensity
+- overall density
+- vibrato model
+- inter-note layer density
+- accent layer density
+- deterministic seed
+
+For the aesthetic being developed in this project, start with:
+
+```text
+Intensity:        Extreme
+Overall density:  Selective
+Vibrato:          Aggressive
+Inter-note:       Normal
+Accent:           Normal
+Seed:             2008
+```
+
+Then compare the same phrase with different seeds.
+
+## Diagnostic tools
+
+### VOCALOID Mora Classifier
+
+Displays the Lab's Japanese lyric classification. No project changes.
+
+### VOCALOID Phrase Analyzer
+
+Displays note duration, interval, phrase-boundary and importance analysis. No project changes.
+
+### VOCALOID Lab Diagnostic
+
+A new technical QA utility. It reports:
+
+- SynthV host/version
+- selected notes
+- number of note groups
+- Pitch Deviation points in selected ranges
+- non-zero point count
+- duplicate timestamps observed
+
+It does not modify the project.
+
+Use it when a generated curve looks suspiciously flat, dense or broken.
+
+## Recommended test protocol
+
+### Test A — individual engines
 
 ```text
 Pitch Reset Utility
         ↓
-VOCALOID Tuning Lab / 2008 Extreme
+VOCALOID 2008 Extreme
         ↓
-VOCALOID Accent Engine
-        ↓
-VOCALOID Inter-Note Accent
-        ↓
-Pitch Baker Decimation (optional)
+listen / inspect
 ```
 
-There is **no required analyzer step**.
+Then reset and test:
 
-Use the diagnostic tools only when you want to inspect why the Lab considers a note important.
+```text
+Pitch Reset Utility
+        ↓
+VOCALOID Accent Engine
+```
 
-### SynthV-generated pitch
+Then:
+
+```text
+Pitch Reset Utility
+        ↓
+VOCALOID Inter-Note Accent
+```
+
+### Test B — combined engine
+
+```text
+Pitch Reset Utility
+        ↓
+VOCALOID 2008 Full Stack
+```
+
+This is the most important test because it shows whether the three expressive layers complement one another instead of fighting.
+
+### Test C — baked SynthV performance
 
 ```text
 Bake SynthV Pitch
         ↓
-VOCALOID Tuning Lab
+VOCALOID 2008 Full Stack
         ↓
-Accent / Inter-Note Accent
-        ↓
-Decimation (optional)
+Pitch Baker Decimation
 ```
 
-## Compatibility rule
+The final decimation is optional. Use it when the curve is musically good but visually too dense.
 
-The Lab targets **Synthesizer V Studio Pro 1.11.0b1**.
+## What a good result should look like
 
-Do not introduce Studio 2.x-only APIs such as newer Pitch Control objects, computed-pitch helpers or Retake APIs.
+The target is **not** a smooth human pitch curve.
 
-The Lab should operate using the stable 1.x scripting primitives: `Note`, `NoteGroup`, `Automation`, `pitchDelta`, selection APIs and standard dialogs.
+A good result should have:
 
-## Future work
+- mostly quiet notes
+- occasional conspicuous pitch attacks
+- stronger behavior at phrase boundaries
+- asymmetric note transitions
+- a few long-note vibratos rather than universal vibrato
+- visible mathematical / angular structures
+- greater instability around repeated notes and large intervals
+- particles that usually remain comparatively quiet
 
-The next useful shared concepts are not another cache layer. They are reusable **rules** that can be replicated consistently across engines:
+The contrast between quiet and exaggerated notes is essential.
 
-1. stronger Japanese mora/phoneme classification
-2. phrase-boundary weighting
-3. transition gesture vocabulary
-4. vibrato eligibility / gate rules
-5. deterministic model profiles
-6. Pitch Deviation copy / paste / normalize workflow tools
+## Next additions
 
-The goal is a coherent **tuning language**, not a collection of unrelated randomizers.
+The most useful next utilities are:
+
+1. **VOCALOID Vibrato Gate** — remove ordinary vibrato while preserving accents and attacks.
+2. **VOCALOID Phrase Ending Engine** — dedicated final-note falls / tails.
+3. **VOCALOID Pitch Stepper** — convert smooth deviations into deliberate stepped/quantized old-school geometry.
+4. **Pitch Deviation Copy / Paste / Normalize** — workflow utilities for comparing models.
+5. **Japanese phoneme-aware accent placement** — use available 1.x phoneme/timing information where safely supported.
+6. **A/B seed and intensity testing workflow** — quickly regenerate variants without losing the current result.
+
+The Lab should grow as a coherent **tuning language**: analysis rules decide where expression belongs; each historical model decides how that expression behaves.
