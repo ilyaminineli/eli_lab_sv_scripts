@@ -2,7 +2,7 @@
 
 A shared **behavioral tuning language** for deliberately artificial VOCALOID-style pitch inside Synthesizer V.
 
-Target runtime:
+## Target runtime
 
 ```text
 Synthesizer V Studio Pro 1.11.0b1
@@ -34,127 +34,162 @@ Synthesizer V Engine 2.8.1
        Classic       V1 / V2       2008 Extreme
 ```
 
-### Important: no analysis cache
+The shared layer is **conceptual**, not a runtime cache. Every engine calculates context directly from the actual `NoteGroup`.
 
-The Lab intentionally does **not** use `getScriptData()` / `setScriptData()`.
+## No analysis cache
 
-Those calls are not available in the user's actual SynthV Studio 1.11 scripting environment, and a cache is unnecessary here.
+The Lab intentionally does **not** depend on script-data communication between scripts. No analyzer needs to be run before an engine.
 
-Instead, each engine contains the same small analysis rules and calculates context directly from the current note and its real parent `NoteGroup`.
+The Phrase Analyzer and Mora Classifier are diagnostics only.
 
-The result is a **shared conceptual layer**, not a runtime shared-state layer.
-
-## Common analysis
-
-Every engine should reason about:
-
-```text
-moraClass
- durationQ
-prevInterval
-nextInterval
-sameAsPrev
-sameAsNext
-phraseStart
-phraseEnd
-importance
-accent
-vibrato
-transitionIn
-transitionOut
-```
-
-The analysis considers notes outside the current selection when they are neighbors in the same `NoteGroup`.
-
-### Mora classes
-
-```text
-content
-contracted
-particle
-weak
-special
-unknown
-```
-
-This is a lightweight singing-oriented Japanese heuristic, not a full morphological parser.
-
-## Scripts
-
-### VOCALOID Mora Classifier
-
-Diagnostic only. Shows the classification of selected lyrics.
-
-It writes **nothing** to notes or automation.
-
-### VOCALOID Phrase Analyzer
-
-Diagnostic only. Shows the live phrase scores for selected notes.
-
-It writes **nothing** to notes or automation.
-
-### VOCALOID Tuning Lab
-
-The main model selector:
-
-- Classic
-- V1
-- V2
-- 2008 Emotional
-- 2008 Extreme
+## Expression layers
 
 ### VOCALOID Accent Engine
 
-Creates isolated, context-sensitive pitch accents.
+Selective intra-note accents.
+
+- Light / Classic / Hard / Extreme
+- Sparse / Selective / Dense / Almost every
+- Rise-Fall / Snap / Overshoot / Broken / Fall-Then-Hit
+- particle policy
+- long-note policy
+- deterministic seed
+- replace / merge behavior
+
+The engine deliberately leaves many notes mostly flat. Important notes get the conspicuous gestures.
 
 ### VOCALOID Inter-Note Accent
 
-Creates expressive events around transitions between neighboring notes.
+Adds expression at note boundaries rather than decorating every note interior.
+
+- Scoop Into Next
+- Dip Between
+- Overshoot Next
+- Double Accent
+- Broken
+
+Includes transition density, timing, large-interval weighting, particle policy, deterministic seed and optional replacement.
 
 ### VOCALOID 2008 Extreme
 
-The deliberately excessive laboratory preset:
+Reference extreme model:
 
-- hard attacks
-- exaggerated accents
-- mathematical vibrato
-- mechanical vibrato option
-- repeated-note emphasis
-- strong phrase endings
+- selective hard attacks
+- phrase-final drops
+- repeated-note instability
+- long-note mathematical vibrato
+- aggressive / mechanical vibrato
+- particle suppression
+- deterministic seed
 
-## Workflow
+**Extreme means larger selected events, not an accent on every note.**
 
-You do **not** need to run an analyzer first.
+### VOCALOID 2008 Full Stack
 
-For flat notes:
+The combined laboratory test. It performs one clear pass and then merges:
+
+```text
+2008 Extreme base
+       ↓
+Accent layer
+       ↓
+Inter-note layer
+```
+
+This is preferable to running the three destructive scripts manually because their replacement options can otherwise erase the previous layer.
+
+Recommended first test:
+
+```text
+2008 intensity: Extreme
+overall density: Selective
+vibrato: Aggressive
+inter-note: Normal
+accent: Normal
+seed: 2008
+```
+
+Then regenerate with another seed and compare the curves.
+
+## Diagnostics
+
+### VOCALOID Mora Classifier
+
+Displays the Japanese singing heuristic for selected lyrics. No changes.
+
+### VOCALOID Phrase Analyzer
+
+Displays live phrase/interval/importance analysis. No changes.
+
+### VOCALOID Lab Diagnostic
+
+Reports:
+
+- SynthV host/version
+- selected notes
+- note groups
+- Pitch Deviation point count
+- non-zero point count
+- duplicate timestamps
+
+No project changes.
+
+## Additional expression utilities
+
+### VOCALOID Vibrato Gate
+
+Experimental destructive cleaner. Attempts to remove alternating vibrato-like point patterns while preserving strong pitch events.
+
+### VOCALOID Phrase Ending Engine
+
+Adds dedicated phrase-final gestures:
+
+- Simple Fall
+- Late Drop
+- Drop-Hold-Fall
+- Broken Ending
+
+It only targets actual phrase endings.
+
+## Recommended workflows
+
+### Flat notes
 
 ```text
 Pitch Reset Utility
         ↓
-VOCALOID Tuning Lab / 2008 Extreme
-        ↓
-VOCALOID Accent Engine
-        ↓
-VOCALOID Inter-Note Accent
-        ↓
-Pitch Baker Decimation (optional)
+VOCALOID 2008 Full Stack
 ```
 
-For SynthV-generated pitch:
+For separate experiments:
+
+```text
+Pitch Reset Utility
+        ↓
+2008 Extreme
+```
+
+then reset and test Accent Engine and Inter-Note Accent independently.
+
+### SynthV-generated pitch
 
 ```text
 Bake SynthV Pitch
         ↓
-VOCALOID Tuning Lab
+VOCALOID 2008 Full Stack
         ↓
-Accent / Inter-Note Accent
-        ↓
-Decimation (optional)
+Pitch Baker Decimation (optional)
 ```
 
-The diagnostic analyzer/classifier are optional inspection tools.
+### Remove unwanted modern vibrato
 
-## Compatibility
+```text
+VOCALOID Vibrato Gate
+        ↓
+VOCALOID 2008 Extreme / Full Stack
+```
+
+## Compatibility rule
 
 Do not introduce Studio 2.x-only APIs into this Lab.
 
@@ -162,4 +197,4 @@ The target is strictly:
 
 **Synthesizer V Studio Pro 1.11.0b1 / Engine 2.8.1**
 
-The Lab should stay within the Studio 1.x scripting primitives used by this repository.
+The Lab stays within the Studio 1.x primitives used by this repository.
