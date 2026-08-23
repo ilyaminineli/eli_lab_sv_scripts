@@ -15,16 +15,12 @@ eli_lab
 │
 ├── Basic
 │   └── repeatable editing operations
-│
 ├── Music Creation
 │   └── note generation / variation / workflow helpers
-│
 ├── Pitch Baker
 │   └── SynthV pitch → sparse / damaged / stylized pitch
-│
 ├── VOCALOID Tuning Lab
 │   └── flat notes → deliberate old-school VOCALOID grammar
-│
 └── VOCALOID Utilities
     └── bake / reset / scale / offset / Japanese helpers
 ```
@@ -41,15 +37,7 @@ Complete artificial pitch contours with phrase-aware attacks, repeated-note inst
 
 ## Gesture Engine
 
-Recognizable one-note gestures:
-
-- Scoop Up / Down
-- Overshoot Up / Down
-- Fall / Rise
-- Crack
-- Kink
-
-Supports deterministic seed, replacement mode and density.
+Recognizable one-note gestures: Scoop, Overshoot, Fall/Rise, Crack and Kink. Supports deterministic seed, replacement mode and density.
 
 ## Vibrato Engine
 
@@ -83,76 +71,33 @@ There is **no runtime analysis cache** and no prerequisite analyzer pass.
 
 ## Diagnostic tools
 
-### VOCALOID Mora Classifier
-
-Displays the Lab's Japanese lyric classification without changing the project.
-
-### VOCALOID Phrase Analyzer
-
-Displays phrase, duration and interval analysis without changing the project.
-
-### VOCALOID Lab Diagnostic
-
-Technical QA tool reporting host/version, selected notes, note groups, Pitch Deviation point counts and duplicate timestamps. It does not modify the project.
+- **VOCALOID Mora Classifier** — displays lyric classification without changing the project.
+- **VOCALOID Phrase Analyzer** — displays phrase, duration and interval analysis without changing the project.
+- **VOCALOID Lab Diagnostic** — reports host/version, selection, groups, Pitch Deviation point counts and duplicate timestamps.
 
 ## Main engines
 
 ### VOCALOID Tuning Lab
 
-Master model selector:
-
-- Classic
-- V1
-- V2
-- 2008 Emotional
-- 2008 Extreme
+Master model selector: Classic, V1, V2, 2008 Emotional, 2008 Extreme.
 
 ### VOCALOID Accent Engine
 
-Selective intra-note accents.
-
-Controls:
-
-- Light / Classic / Hard / Extreme
-- Sparse / Selective / Dense / Almost every
-- Rise-Fall / Snap / Overshoot / Broken / Fall-Then-Hit
-- particle policy
-- long-note policy
-- deterministic seed
-- replace / merge behavior
-
-The important change is **selection intelligence**: it no longer puts a visually similar accent on every selected note.
+Selective intra-note accents with density, shape, particle policy, long-note policy, deterministic seed and replace/merge behavior.
 
 ### VOCALOID Inter-Note Accent
 
-Selective transition gestures around neighboring-note boundaries:
-
-- Scoop Into Next
-- Dip Between
-- Overshoot Next
-- Double Accent
-- Broken
-
-Includes density, timing, interval weighting, particle policy, seed and optional replacement.
+Selective transition gestures: Scoop Into Next, Dip Between, Overshoot Next, Double Accent and Broken. Includes density, timing, interval weighting, particle policy and seed.
 
 ### VOCALOID 2008 Extreme
 
-Reference extreme preset:
-
-- strong attacks
-- selective accent probability
-- phrase-final falls
-- long-note mathematical vibrato
-- mechanical vibrato option
-- repeated-note instability
-- particle suppression
-- deterministic seed
+Reference extreme preset with strong attacks, selective accents, phrase-final falls, mathematical/mechanical vibrato, repeated-note instability and particle suppression.
 
 **Extreme means larger events, not an event on every note.**
 
 ### VOCALOID 2008 Full Stack
 
-Integrated test preset that merges all three layers in one operation:
+Integrated test preset:
 
 ```text
 CLEAR SELECTED RANGES
@@ -166,45 +111,65 @@ Inter-note layer
 final Pitch Deviation
 ```
 
-This is the recommended way to evaluate whether the three engines complement each other.
-
-Suggested starting test:
-
-```text
-2008 intensity: Extreme
-overall density: Selective
-vibrato: Aggressive
-inter-note: Normal
-accent: Normal
-seed: 2008
-```
+Suggested starting test: Extreme / Selective / Aggressive / Normal inter-note / Normal accent / seed 2008.
 
 ---
 
-# 4. New VOCALOID expression utilities
+# 4. VOCALOID expression geometry
+
+## VOCALOID Pitch Stepper
+
+Turns smooth Pitch Deviation into deliberate discrete, angular geometry.
+
+Modes:
+
+- Classic Steps
+- Angular VOCALOID
+- 2008 Extreme
+- Mechanical
+
+Controls:
+
+- 2–6 steps per note
+- step strength
+- timing irregularity
+- low / medium / high preservation of the original curve
+- deterministic seed
+- replace selected range
+
+Unlike Decimation, Stepper does not merely remove points. It **reinterprets the curve as a sequence of conspicuous pitch states**, then adds short attack/settle edges on longer notes.
+
+Recommended starting point:
+
+```text
+Mode: Angular VOCALOID
+Steps: 3
+Strength: 70%
+Timing irregularity: 15–20%
+Preserve: Medium
+Seed: 2008
+```
+
+For the screenshot-like extreme geometry:
+
+```text
+Mode: 2008 Extreme
+Steps: 4
+Strength: 85–100%
+Timing irregularity: 20–35%
+```
 
 ## VOCALOID Vibrato Gate
 
 Attempts to remove alternating high-frequency vibrato-like points while preserving strong attacks, falls and other large events.
 
-This is intentionally conservative and should be treated as an experimental destructive utility.
-
 ## VOCALOID Phrase Ending Engine
 
-Dedicated phrase-final falls:
-
-- Simple Fall
-- Late Drop
-- Drop-Hold-Fall
-- Broken Ending
-
-Only phrase-ending notes are affected; ordinary interior notes are ignored.
+Dedicated phrase-final falls: Simple Fall, Late Drop, Drop-Hold-Fall and Broken Ending.
 
 ---
 
 # 5. VOCALOID Utilities
-
-Current workflow utilities include:
 
 - Bake SynthV Pitch
 - Pitch Reset Utility
@@ -225,17 +190,19 @@ Pitch Reset Utility
         ↓
 VOCALOID 2008 Extreme
         ↓
-VOCALOID Accent Engine
+VOCALOID Pitch Stepper
         ↓
-VOCALOID Inter-Note Accent
+Accent / Inter-Note Accent (optional)
 ```
 
-Or simply:
+Or:
 
 ```text
 Pitch Reset Utility
         ↓
 VOCALOID 2008 Full Stack
+        ↓
+VOCALOID Pitch Stepper (optional)
 ```
 
 ## SynthV-generated pitch → old-school geometry
@@ -244,6 +211,8 @@ VOCALOID 2008 Full Stack
 Bake SynthV Pitch
         ↓
 VOCALOID 2008 Full Stack
+        ↓
+VOCALOID Pitch Stepper
         ↓
 Pitch Baker Decimation (optional)
 ```
@@ -256,20 +225,14 @@ VOCALOID Vibrato Gate
 VOCALOID 2008 Extreme / Full Stack
 ```
 
-## Phrase endings only
-
-```text
-VOCALOID Phrase Ending Engine
-```
-
 ---
 
 # 7. Future priorities
 
-1. **VOCALOID Pitch Stepper** — deliberately stepped / angular pitch geometry.
-2. **Pitch Deviation Copy / Paste / Normalize** — compare and reuse tuning gestures.
-3. **Phrase Accent Engine** — one major gesture per phrase rather than one per note.
-4. **Japanese phoneme-aware accent placement** where safe in the 1.x API.
-5. **A/B seed workflow** for rapidly generating repeatable tuning variants.
+1. Pitch Deviation Copy / Paste / Normalize.
+2. Phrase Accent Engine — one major gesture per phrase rather than one per note.
+3. Better phoneme-aware accent placement where safe in the 1.x API.
+4. A/B seed workflow for rapidly generating repeatable tuning variants.
+5. Cross-script gesture vocabulary so Baker and Tuning Lab can share recognizable gesture families.
 
 The collection should evolve toward a coherent **tuning language**, not a pile of unrelated randomizers.
