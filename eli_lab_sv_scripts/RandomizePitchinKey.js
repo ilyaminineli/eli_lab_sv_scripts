@@ -2,25 +2,25 @@ var SCRIPT_TITLE = "Randomize Pitch in Key";
 
 function getClientInfo() {
   return {
-    "name": SV.T(SCRIPT_TITLE),
-    "category": "eli_lab - Music Creation",
-    "author": "eli_lab",
-    "versionNumber": 1,
-    "minEditorVersion": 65537
-  }
+    name: SV.T(SCRIPT_TITLE),
+    category: "eli_lab - Music Creation",
+    author: "eli_lab",
+    versionNumber: 1,
+    minEditorVersion: 65537,
+  };
 }
 
 function getTranslations(langCode) {
   if (langCode == "ja-jp") {
     return [
       ["Randomize Pitch in Key", "キー内でピッチをランダム化"],
-      ["Please select notes.", "ノートを選択してください。"]
+      ["Please select notes.", "ノートを選択してください。"],
     ];
   }
   if (langCode == "zh-cn") {
     return [
       ["Randomize Pitch in Key", "在调内随机化音高"],
-      ["Please select notes.", "请选择音符。"]
+      ["Please select notes.", "请选择音符。"],
     ];
   }
   return [];
@@ -28,7 +28,7 @@ function getTranslations(langCode) {
 
 function isInScale(pitch, keyIndex) {
   var majorScale = [0, 2, 4, 5, 7, 9, 11];
-  var scaleDegree = (pitch % 12 + 12) % 12;
+  var scaleDegree = ((pitch % 12) + 12) % 12;
   var keyRoot = keyIndex % 12;
 
   for (var i = 0; i < majorScale.length; i++) {
@@ -49,7 +49,7 @@ function getRandomScaleNote(basePitch, keyIndex, range) {
     var keyRoot = keyIndex % 12;
 
     for (var i = 0; i < majorScale.length; i++) {
-      var notePitch = oct * 12 + (majorScale[i] + keyRoot) % 12;
+      var notePitch = oct * 12 + ((majorScale[i] + keyRoot) % 12);
       notes.push(notePitch);
     }
   }
@@ -60,25 +60,38 @@ function getRandomScaleNote(basePitch, keyIndex, range) {
 
 function main() {
   var form = {
-    "title": SV.T(SCRIPT_TITLE),
-    "message": "Randomize selected notes pitch within selected key",
-    "buttons": "OkCancel",
-    "widgets": [
+    title: SV.T(SCRIPT_TITLE),
+    message: "Randomize selected notes pitch within selected key",
+    buttons: "OkCancel",
+    widgets: [
       {
-        "name": "key",
-        "type": "ComboBox",
-        "label": "Key",
-        "choices": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
-        "default": 0
+        name: "key",
+        type: "ComboBox",
+        label: "Key",
+        choices: [
+          "C",
+          "C#",
+          "D",
+          "D#",
+          "E",
+          "F",
+          "F#",
+          "G",
+          "G#",
+          "A",
+          "A#",
+          "B",
+        ],
+        default: 0,
       },
       {
-        "name": "range",
-        "type": "ComboBox",
-        "label": "Octave range",
-        "choices": ["1", "2", "3"],
-        "default": 0
-      }
-    ]
+        name: "range",
+        type: "ComboBox",
+        label: "Octave range",
+        choices: ["1", "2", "3"],
+        default: 0,
+      },
+    ],
   };
 
   var results = SV.showCustomDialog(form);
